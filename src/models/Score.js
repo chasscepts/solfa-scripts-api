@@ -4,10 +4,27 @@ import { validateCanonicalScoreDocument, SCORE_FORMATS, SCORE_VERSIONS } from '.
 
 const { Schema } = mongoose;
 
+const DefaultLyrics = {
+  block: null,
+  inline: [],
+};
+
+const LyricsSchema = new Schema({
+  block: { type: Schema.Types.Mixed, required: false, default: null },
+  inline: { type: [Schema.Types.Mixed], required: false, default: [] },
+}, {
+  _id: false,
+  timestamps: false,
+  versionKey: false,
+});
+
 const ScoreSchema = new Schema({
+  annotations: { type: Schema.Types.Mixed, required: false },
+  definitions: { type: Schema.Types.Mixed, required: true },
   format: { type: String, enum: SCORE_FORMATS, required: true },
   isDeleted: { type: Boolean, default: false },
-  layout: { type: [Schema.Types.Mixed], required: true },
+  layout: { type: Schema.Types.Mixed, required: true },
+  lyrics: { type: LyricsSchema, required: false, default: DefaultLyrics },
   score: { type: Schema.Types.Mixed, required: true },
   version: { type: Number, enum: SCORE_VERSIONS, required: true },
 }, {

@@ -60,6 +60,9 @@ const env = {
     secret: get('JWT_SECRET').required().asString(),
     expiresIn: get('JWT_EXPIRES_IN').default('24h').asString(),
   },
+  uploads: {
+    maxSize: get('MAX_UPLOAD_SIZE').default('10mb').asString(),
+  },
 };
 
 export default env;

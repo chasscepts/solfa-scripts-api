@@ -3,7 +3,7 @@ import express, { json } from 'express';
 import { join } from 'path';
 import morgan from 'morgan';
 
-import { routesErrorHandler } from './middlewares/errors/errorHandler.js';
+import errorHandler, { routesErrorHandler, uploadSizeErrorHandler } from './middlewares/errors/errorHandler.js';
 import { generalRateLimiter } from './middlewares/rateLimiters.js';
 import router from './routes/index.js';
 import config from './config/index.js';
@@ -18,7 +18,7 @@ app.use(cors({
 }));
 app.use(generalRateLimiter);
 
-app.use(json());
+app.use(json({ limit: config.uploads.maxSize }));
 app.use(morgan('combined'));
 
 const publicDirectory = join(process.cwd(), 'src/public');
@@ -30,6 +30,8 @@ app.get('/', (req, res) => {
 
 app.use(router);
 app.use(routesErrorHandler);
+app.use(uploadSizeErrorHandler);
+app.use(errorHandler);
 
 const port = config.app.port || 7000;
 

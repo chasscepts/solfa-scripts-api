@@ -42,7 +42,7 @@ export const assertAdmin = (req) => {
   }
 };
 
-export const assertOwnerOrAdmin = (req, script) => {
+export const assertEditorOrAdmin = (req, song) => {
   if (!req.user) {
     throwError(Messages.FORBIDDEN, StatusCodes.FORBIDDEN);
   }
@@ -50,13 +50,13 @@ export const assertOwnerOrAdmin = (req, script) => {
     return req.user;
   }
 
-  const user = req.user;
+  const { user } = req;
 
-  if (!(user && script)) {
+  if (!(user && song)) {
     throwError(Messages.FORBIDDEN, StatusCodes.FORBIDDEN);
   }
 
-  if (String(script.owner) !== String(user._id)) {
+  if (String(song.editor) !== String(user._id)) {
     throwError(Messages.FORBIDDEN, StatusCodes.FORBIDDEN);
   }
 

@@ -6,6 +6,9 @@ import {
   getSong,
   updateSong,
   deleteSong,
+  getSongStatus,
+  publishSong,
+  createResource,
 } from '../../../controllers/songs.controller.js';
 import { authenticate, authorizeLeastComposer } from '../../../middlewares/authenticate.js';
 import validate from '../../../middlewares/validations/index.js';
@@ -19,6 +22,12 @@ router.get('/', listSongs);
 router.use(authenticate);
 
 router.get('/admin', authorizeLeastComposer(), listSongsAdmin);
+router.get(
+  '/:id/status',
+  validate(idCheck, 'params'),
+  authorizeLeastComposer(),
+  getSongStatus,
+);
 router.get('/:id', validate(idCheck, 'params'), getSong);
 router.put(
   '/:id',
@@ -31,6 +40,18 @@ router.delete(
   validate(idCheck, 'params'),
   authorizeLeastComposer(),
   deleteSong,
+);
+router.post(
+  '/:id/publish',
+  validate(idCheck, 'params'),
+  authorizeLeastComposer(),
+  publishSong,
+);
+router.post(
+  '/:id/resources',
+  validate(idCheck, 'params'),
+  authorizeLeastComposer(),
+  createResource,
 );
 
 export default router;

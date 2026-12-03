@@ -8,8 +8,11 @@ const MAX_PAGE_LIMIT = 50;
 const DEFAULT_PAGE_LIMIT = 25;
 
 const SCORE_FIELDS = [
+  'annotations',
+  'definitions',
   'format',
   'layout',
+  'lyrics',
   'score',
   'version',
 ];
@@ -154,8 +157,10 @@ export const fillScoreFields = (score, song) => {
 
   return {
     ...score,
-    title: song.title,
-    composer: song.composer,
+    metadata: {
+      title: song.title || '',
+      composer: song.composer || '',
+    },
   };
 };
 

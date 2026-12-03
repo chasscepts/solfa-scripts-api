@@ -14,7 +14,7 @@ const songSchema = new Schema({
   title: { type: String, required: false, default: '' },
 }, { timestamps: true });
 
-songSchema.index({ title: 'text', composer: 'text', description: 'text' });
+songSchema.index({ title: 'text', composer: 'text' });
 songSchema.index({ devotionalFocus: 1 });
 songSchema.index({ liturgicalFunction: 1 });
 songSchema.index({ liturgicalSeason: 1 });
