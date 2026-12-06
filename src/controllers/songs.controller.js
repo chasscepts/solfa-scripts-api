@@ -72,8 +72,43 @@ const checkSongStatus = async (song, score) => {
 
 export const listSongs = async (req, res) => {
   try {
-    const { page, limit, skip } = getPagination(req);
-    const query = { isPublished: true, isDeleted: false };
+    const {
+      editor,
+      devotionalFocus,
+      liturgicalFunction,
+      liturgicalSeason,
+      musicalStyle,
+      q,
+    } = req.query;
+    const { limit, page, skip } = getPagination(req);
+
+    let query = {
+      isDeleted: false,
+      // isPublished: true,
+    };
+
+    if (q && typeof q === 'string') {
+      const search = q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+      query.$or = [
+        { title: { $regex: search, $options: 'i' } },
+        { composer: { $regex: search, $options: 'i' } },
+        { description: { $regex: search, $options: 'i' } },
+      ];
+    }
+
+    if (devotionalFocus) {
+      query.devotionalFocus = devotionalFocus;
+    }
+    if (liturgicalFunction) {
+      query.liturgicalFunction = liturgicalFunction;
+    }
+    if (liturgicalSeason) {
+      query.liturgicalSeason = liturgicalSeason;
+    }
+    if (musicalStyle) {
+      query.musicalStyle = musicalStyle;
+    }
 
     const [songs, total] = await Promise.all([
       Song.find(query)
@@ -84,6 +119,18 @@ export const listSongs = async (req, res) => {
 
       Song.countDocuments(query),
     ]);
+
+    const songIds = songs.map((song) => song._id);
+    const songResources = await SongResource.find({
+      song: { $in: songIds },
+      isDeleted: false,
+    }).lean();
+
+    songs.forEach((song) => {
+      const id = song._id.toString();
+
+      song.resources = songResources.filter((res) => res.song.toString() === id);
+    });
 
     return res.status(200).json({
       success: true,

@@ -6,12 +6,21 @@ const { Schema } = mongoose;
 
 const DefaultLyrics = {
   block: null,
-  inline: [],
+  inline: { solfa: [], staff: [] },
 };
+
+const InlineLyricsSchema = new Schema({
+  solfa: { type: [Schema.Types.Mixed], required: false, default: [] },
+  staff: { type: [Schema.Types.Mixed], required: false, default: [] },
+}, {
+  _id: false,
+  timestamps: false,
+  versionKey: false,
+});
 
 const LyricsSchema = new Schema({
   block: { type: Schema.Types.Mixed, required: false, default: null },
-  inline: { type: [Schema.Types.Mixed], required: false, default: [] },
+  inline: { type: InlineLyricsSchema, required: false, default: { solfa: [], staff: [] } },
 }, {
   _id: false,
   timestamps: false,

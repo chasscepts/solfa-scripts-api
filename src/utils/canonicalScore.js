@@ -361,7 +361,9 @@ export const validateCanonicalScoreDocument = (document) => {
     assert(object(document.lyrics), 'Lyrics must be an object.');
 
     if (document.lyrics.inline !== undefined) {
-      assert(Array.isArray(document.lyrics.inline), 'Lyrics inline must be an array.');
+      assert(object(document.lyrics.inline), 'Lyrics inline must be an object.');
+      assert(Array.isArray(document.lyrics.inline.solfa), 'Lyrics inline solfa must be an array.');
+      assert(Array.isArray(document.lyrics.inline.staff), 'Lyrics inline staff must be an array.');
     }
   }
 
@@ -518,7 +520,9 @@ export const checkDocumentStatus = (document) => {
     assert(object(document.lyrics), 'Lyrics must be an object.');
 
     if (document.lyrics.inline !== undefined) {
-      assert(Array.isArray(document.lyrics.inline), 'Lyrics inline must be an array.');
+      assert(object(document.lyrics.inline), 'Lyrics inline must be an object.');
+      assert(Array.isArray(document.lyrics.inline.solfa), 'Lyrics inline solfa must be an array.');
+      assert(Array.isArray(document.lyrics.inline.staff), 'Lyrics inline staff must be an array.');
     }
   }
 
