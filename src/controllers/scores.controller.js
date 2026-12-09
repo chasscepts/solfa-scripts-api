@@ -142,7 +142,7 @@ export const listScores = async (req, res) => {
     const [scores, total] = await Promise.all([
       Score.find(filter)
         .select(
-          'title composer format version score.context createdAt updatedAt'
+          'format version score.context createdAt updatedAt'
         )
         .sort({ updatedAt: -1 })
         .skip(skip)
@@ -370,5 +370,49 @@ export const deleteScore = async (req, res) => {
     });
   } catch (error) {
     return handleError(error, res);
+  }
+};
+
+export const updateScoreSong = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({
+        success: false,
+        message: 'Score not found.',
+      });
+    }
+
+    const updates = pickSongFields(req.body);
+
+    /*
+     * Prevent PATCH {} from silently succeeding.
+     */
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No valid fields were supplied for update.',
+      });
+    }
+
+    const song = await Song.findOne({ score: id });
+
+    if (!song) {
+      return res.status(404).json({
+        success: false,
+        message: 'Song not found.',
+      });
+    }
+
+    const updated = await Song.findByIdAndUpdate(song._id, updates);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Score updated successfully.',
+      data: updated,
+    });
+  } catch (err) {
+    handleError(err, res);
   }
 };

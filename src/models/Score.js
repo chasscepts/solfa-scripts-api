@@ -5,7 +5,6 @@ import { validateCanonicalScoreDocument, SCORE_FORMATS, SCORE_VERSIONS } from '.
 const { Schema } = mongoose;
 
 const DefaultLyrics = {
-  block: null,
   inline: { solfa: [], staff: [] },
 };
 
@@ -19,7 +18,6 @@ const InlineLyricsSchema = new Schema({
 });
 
 const LyricsSchema = new Schema({
-  block: { type: Schema.Types.Mixed, required: false, default: null },
   inline: { type: InlineLyricsSchema, required: false, default: { solfa: [], staff: [] } },
 }, {
   _id: false,

@@ -24,6 +24,16 @@ const SONG_FIELDS = [
   'devotionalFocus',
   'liturgicalFunction',
   'liturgicalSeason',
+  'lyrics',
+  'musicalStyle',
+];
+
+const REFERENCE_SCRIPT_FIELDS = [
+  'title',
+  'composer',
+  'devotionalFocus',
+  'liturgicalFunction',
+  'liturgicalSeason',
   'musicalStyle',
 ];
 
@@ -157,6 +167,7 @@ export const fillScoreFields = (score, song) => {
 
   return {
     ...score,
+    lyrics: { ...(song.lyrics || {}), block: song.lyrics || null },
     metadata: {
       title: song.title || '',
       composer: song.composer || '',
@@ -189,6 +200,18 @@ export const pickSongFields = (body, options = { throwOnTitleMissing: true }) =>
   for (const field of SONG_FIELDS) {
     if (Object.prototype.hasOwnProperty.call(formData, field)) {
       data[field] = formData[field];
+    }
+  }
+
+  return data;
+};
+
+export const pickReferenceScriptFields = (body = {}) => {
+  const data = {};
+
+  for (const field of REFERENCE_SCRIPT_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(body, field)) {
+      data[field] = body[field];
     }
   }
 

@@ -5,6 +5,7 @@ import {
   SongResource,
   getPagination,
   isValidObjectId,
+  pickReferenceScriptFields,
   pickSongFields,
 } from '../models/index.js';
 import { checkDocumentStatus } from '../utils/canonicalScore.js';
@@ -249,23 +250,21 @@ export const updateSong = async (req, res) => {
   try {
     const { id } = req.params;
     const songData = req.body;
+    
+    const fields = pickSongFields(songData, { throwOnTitleMissing: false });
 
-    const song = await Song.findByIdAndUpdate(id, songData, { new: true }).lean();
+    const song = await Song.findByIdAndUpdate(id, fields, { new: true }).lean();
 
     if (!song) {
       return res.status(404).json({ message: 'Song not found' });
     }
 
-    const fields = pickSongFields(song);
+    const scriptFields = pickReferenceScriptFields(fields);
 
-    if (fields.description) {
-      delete song.description;
-    }
-
-    if (Object.keys(fields).length > 0) {
+    if (Object.keys(scriptFields).length > 0) {
       await ReferenceScript.findOneAndUpdate(
         { song: song._id },
-        { $set: fields },
+        { $set: scriptFields },
       );
     }
 
