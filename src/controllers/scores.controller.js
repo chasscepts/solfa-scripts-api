@@ -18,6 +18,13 @@ const isValidObjectId = (id) => {
 };
 
 const sendValidationError = (res, error) => {
+  if (error?.message?.startsWith('Invalid canonical score:')) {
+    return res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+
   if (error instanceof mongoose.Error.ValidationError) {
     return res.status(400).json({
       success: false,
@@ -57,20 +64,23 @@ export const createScore = async (req, res) => {
 
   try {
     const result = await withOptionalTransaction(Score, async (session) => {
-      const songData = pickSongFields(req.body);
-
-      song = await withSession(Song.create(songData), session);
-
-      if (!song) {
-        return { error: true, status: StatusCodes.UNPROCESSABLE_ENTITY, data: { message: 'Failed to create Song' } };
-      }
-
       const data = pickScoreFields(req.body);
 
       score = await withSession(Score.create(data), session);
 
       if (!score) {
         return { error: true, status: StatusCodes.UNPROCESSABLE_ENTITY, data: { message: 'Failed to create Score' } };
+      }
+
+      const songData = pickSongFields(req.body);
+
+      song = await withSession(Song.create({
+        ...songData,
+        score: score._id,
+      }), session);
+
+      if (!song) {
+        return { error: true, status: StatusCodes.UNPROCESSABLE_ENTITY, data: { message: 'Failed to create Song' } };
       }
 
       return { error: false, status: 200, data: score };
@@ -132,7 +142,7 @@ export const listScores = async (req, res) => {
     const [scores, total] = await Promise.all([
       Score.find(filter)
         .select(
-          'title composer tonic meter tempo columns rows satb createdAt updatedAt'
+          'format version score.context createdAt updatedAt'
         )
         .sort({ updatedAt: -1 })
         .skip(skip)
@@ -162,7 +172,6 @@ export const listScores = async (req, res) => {
 || GET /api/scores/:id
 |--------------------------------------------------------------------------
 */
-
 export const getScore = async (req, res) => {
   try {
     const { id } = req.params;
@@ -185,14 +194,7 @@ export const getScore = async (req, res) => {
 
     const song = await Song.findOne({ score: score._id }).lean();
 
-    if (!song) {
-      return res.status(404).json({
-        success: false,
-        message: 'Associated song not found.',
-      });
-    }
-
-    return res.status(200).json(fillScoreFields(score, song));
+    return res.status(200).json(song ? fillScoreFields(score, song) : score);
   } catch (error) {
     return handleError(error, res);
   }
@@ -200,10 +202,9 @@ export const getScore = async (req, res) => {
 
 /*
 |--------------------------------------------------------------------------
-|| PATCH /api/scores/:id
+|| PUT /api/scores/:id
 |--------------------------------------------------------------------------
 */
-
 export const updateScore = async (req, res) => {
   try {
     const { id } = req.params;
@@ -227,19 +228,7 @@ export const updateScore = async (req, res) => {
       });
     }
 
-    const score = await Score.findOneAndUpdate(
-      {
-        _id: id,
-      },
-      {
-        $set: updates,
-      },
-      {
-        context: 'query',
-        returnDocument: 'after',
-        runValidators: true,
-      }
-    );
+    const score = await Score.findById(id);
 
     if (!score) {
       return res.status(404).json({
@@ -247,6 +236,83 @@ export const updateScore = async (req, res) => {
         message: 'Score not found.',
       });
     }
+
+    // preserve existing lyrics block if present. It can be updated separately using PATCH.
+    if (score.lyrics?.block) {
+      updates.lyrics = updates.lyrics || {};
+      updates.lyrics.block = score.lyrics.block;
+    }
+
+    Object.assign(score, updates);
+    await score.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Score updated successfully.',
+      data: score,
+    });
+  } catch (error) {
+    const handled = sendValidationError(res, error);
+
+    if (handled) {
+      return handled;
+    }
+
+    return handleError(error, res);
+  }
+};
+
+/*
+|--------------------------------------------------------------------------
+||| PATCH /api/scores/:id
+|--------------------------------------------------------------------------
+*/
+export const patchScore = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({
+        success: false,
+        message: 'Score not found.',
+      });
+    }
+
+    const updates = pickScoreFields(req.body);
+
+    /*
+     * Prevent PATCH {} from silently succeeding.
+     */
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No valid fields were supplied for update.',
+      });
+    }
+
+    const score = await Score.findById(id);
+
+    if (!score) {
+      return res.status(404).json({
+        success: false,
+        message: 'Score not found.',
+      });
+    }
+
+    const existing = score.toObject();
+
+    for (const key of Object.keys(updates)) {
+      const value = updates[key];
+      const type = typeof value; 
+      
+      if (value === null || Array.isArray(value) || ['number', 'string', 'boolean'].includes(type)) {
+        score[key] = value;
+      } else {
+        score[key] = { ...existing[key], ...value }
+      }
+    }
+
+    await score.save();
 
     return res.status(200).json({
       success: true,
@@ -269,7 +335,6 @@ export const updateScore = async (req, res) => {
 | DELETE /api/scores/:id
 |--------------------------------------------------------------------------
 */
-
 export const deleteScore = async (req, res) => {
   try {
     const { id } = req.params;
@@ -305,5 +370,49 @@ export const deleteScore = async (req, res) => {
     });
   } catch (error) {
     return handleError(error, res);
+  }
+};
+
+export const updateScoreSong = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({
+        success: false,
+        message: 'Score not found.',
+      });
+    }
+
+    const updates = pickSongFields(req.body);
+
+    /*
+     * Prevent PATCH {} from silently succeeding.
+     */
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No valid fields were supplied for update.',
+      });
+    }
+
+    const song = await Song.findOne({ score: id });
+
+    if (!song) {
+      return res.status(404).json({
+        success: false,
+        message: 'Song not found.',
+      });
+    }
+
+    const updated = await Song.findByIdAndUpdate(song._id, updates);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Score updated successfully.',
+      data: updated,
+    });
+  } catch (err) {
+    handleError(err, res);
   }
 };

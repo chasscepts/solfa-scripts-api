@@ -8,19 +8,29 @@ const MAX_PAGE_LIMIT = 50;
 const DEFAULT_PAGE_LIMIT = 25;
 
 const SCORE_FIELDS = [
-  'tonic',
-  'meter',
-  'tempo',
-  'columns',
-  'rows',
-  'satb',
-  'structuredNotes',
+  'annotations',
+  'definitions',
+  'format',
+  'layout',
+  'lyrics',
+  'score',
+  'version',
 ];
 
 const SONG_FIELDS = [
   'title',
   'composer',
   'description',
+  'devotionalFocus',
+  'liturgicalFunction',
+  'liturgicalSeason',
+  'lyrics',
+  'musicalStyle',
+];
+
+const REFERENCE_SCRIPT_FIELDS = [
+  'title',
+  'composer',
   'devotionalFocus',
   'liturgicalFunction',
   'liturgicalSeason',
@@ -157,8 +167,11 @@ export const fillScoreFields = (score, song) => {
 
   return {
     ...score,
-    title: song.title,
-    composer: song.composer,
+    lyrics: { ...(song.lyrics || {}), block: song.lyrics || null },
+    metadata: {
+      title: song.title || '',
+      composer: song.composer || '',
+    },
   };
 };
 
@@ -187,6 +200,18 @@ export const pickSongFields = (body, options = { throwOnTitleMissing: true }) =>
   for (const field of SONG_FIELDS) {
     if (Object.prototype.hasOwnProperty.call(formData, field)) {
       data[field] = formData[field];
+    }
+  }
+
+  return data;
+};
+
+export const pickReferenceScriptFields = (body = {}) => {
+  const data = {};
+
+  for (const field of REFERENCE_SCRIPT_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(body, field)) {
+      data[field] = body[field];
     }
   }
 

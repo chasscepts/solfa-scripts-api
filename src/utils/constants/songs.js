@@ -38,13 +38,22 @@ export const CATEGORY_OPTIONS = {
   ]
 };
 
-export const SONG_RESOURCE_TYPES = {
-  audio: 'Audio',
-  image: 'Image',
-  link: 'Link',
-  pdf: 'PDF',
-  video: 'Video',
-  youtube: 'YouTube',
+export const SongResourceMediaTypes = {
+  AUDIO: 'audio',
+  IMAGE: 'image',
+  LINK: 'link',
+  PDF: 'pdf',
+  VIDEO: 'video',
+  YOUTUBE: 'youtube',
 };
 
-export const SONG_RESOURCE_TYPES_LIST = Object.values(SONG_RESOURCE_TYPES);
+export const SONG_RESOURCE_MEDIA_TYPES = Object.values(SongResourceMediaTypes);
+
+export const SongResourceTypes = {
+  LYRICS: 'lyrics',
+  STAFF_SHEET: 'Staff Sheet',
+  SOLFA_SHEET: 'Solfa Sheet',
+  OTHER: 'other',
+};
+
+export const SONG_RESOURCE_TYPES = Object.values(SongResourceTypes);
